@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>Moderación · Deco Hogar Perú</title>
+<style>
+body{font-family:system-ui,sans-serif;background:#f6f1e9;color:#16120e;margin:0;padding:16px}main{max-width:760px;margin:0 auto}h1{font-size:22px}
+input,button{font:inherit}input{padding:10px 12px;border:1px solid #d9cbb6;border-radius:10px;width:100%;box-sizing:border-box;margin:6px 0}
+button{padding:9px 14px;border:0;border-radius:999px;background:#16120e;color:#fff;cursor:pointer;margin:4px 6px 0 0}button.ok{background:#2d7a46}button.no{background:#a14a1b}button.del{background:#8b1d1d}
+.c{background:#fff;border:1px solid #e8dccb;border-radius:16px;padding:14px;margin:12px 0}.p{border-left:5px solid #c4621a}.o{border-left:5px solid #2d7a46}.x{border-left:5px solid #999;opacity:.7}
+small{color:#6a6258}img{max-width:220px;border-radius:10px;display:block;margin:8px 0}.st{font-weight:700}
+</style></head><body><main>
+<h1>Moderación de opiniones</h1>
+<div id="st" class="c"><b>Estado del servicio</b><div id="stl">Comprobando…</div></div>
+<div id="in"><p>Escribe tu clave de administración (la variable <b>ADMIN_KEY</b> de Cloudflare).</p><input id="k" type="password" placeholder="Clave" autocomplete="current-password"><button id="go">Entrar</button><p id="e" style="color:#8b1d1d"></p></div>
+<div id="app" hidden><p><button id="rl">Actualizar</button> <small>Las opiniones <b>pendientes</b> aparecen primero.</small></p><div id="ls"></div>
+</div>
+</main>
+<script>
+var K='';function $(i){return document.getElementById(i)}
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+function api(path,body){return fetch(path,{method:body?'POST':'GET',headers:Object.assign({'x-admin-key':K},body?{'Content-Type':'application/json'}:{}),body:body?JSON.stringify(body):undefined}).then(function(r){return r.json().then(function(j){j._s=r.status;return j})})}
+function cargar(){api('/api/admin/reviews').then(function(j){if(j._s!=200){$('app').hidden=true;$('in').hidden=false;$('e').textContent=j._s==401?'Clave incorrecta o sin configurar.':'Error';return}
+ $('in').hidden=true;$('app').hidden=false;var L=j.reviews;$('ls').innerHTML=L.length?L.map(function(o){var s=o.s=='p'?'Pendiente':o.s=='o'?'Publicada':'Rechazada';
+ return '<div class="c '+o.s+'"><div class="st">'+s+' · '+'★'.repeat(o.e)+'☆'.repeat(5-o.e)+'</div><div>'+esc(o.t)+'</div><small>'+esc(o.n)+' · '+esc(o.email)+(o.d?' · '+esc(o.d):'')+(o.p?' · '+esc(o.p):'')+(o.o?' · Pedido: '+esc(o.o):'')+' · '+esc(o.f)+'</small>'+(o.i?'<a href="/api/photo/'+esc(o.i)+'" target="_blank"><img src="/api/photo/'+esc(o.i)+'" alt="foto"></a>':'')+'<div><button class="ok" data-i="'+esc(o.id)+'" data-a="approve">Publicar</button><button class="no" data-i="'+esc(o.id)+'" data-a="reject">Rechazar</button><button class="del" data-i="'+esc(o.id)+'" data-a="delete">Eliminar</button></div></div>'}).join(''):'<p>No hay opiniones todavía.</p>'})}
+$('go').onclick=function(){K=$('k').value;cargar()};$('k').onkeydown=function(e){if(e.key=='Enter')$('go').click()};$('rl').onclick=cargar;
+$('ls').onclick=function(e){var b=e.target.closest('button[data-a]');if(!b)return;if(b.dataset.a=='delete'&&!confirm('¿Eliminar esta opinión para siempre?'))return;api('/api/admin/review',{id:b.dataset.i,action:b.dataset.a}).then(cargar)};
+
+function estado(){var L=$('stl');function row(ok,t,fix){return '<div style="margin:8px 0">'+(ok?'✅ ':'❌ ')+'<b>'+t+'</b>'+(ok||!fix?'':'<br><small>'+fix+'</small>')+'</div>'}
+ fetch('/api/health').then(function(r){return r.json()}).then(function(j){
+  L.innerHTML=row(true,'El servicio de la página está activo')+row(j.kv,'Almacenamiento conectado (KV con el nombre PROOFS)','En Cloudflare: Workers y Pages → decohogar → Configuración → Enlaces → Agregar → Espacio de nombres KV. Nombre de variable: PROOFS (en mayúsculas). Hazlo en el entorno <b>Producción</b> y luego sube el zip otra vez en Implementaciones: los enlaces solo se aplican a implementaciones nuevas.'+(j.enlaces&&j.enlaces.length?'<br>Enlaces que veo ahora: '+esc(j.enlaces.join(', ')):'<br>Ahora mismo no veo ningún enlace ni variable.'))+row(j.admin,'Clave de administración (ADMIN_KEY)','Configuración → Variables y secretos → agrega ADMIN_KEY como secreto y vuelve a implementar.')+'<div style="margin:8px 0">'+(j.auto?'⚡ <b>Publicación inmediata</b> activada: las opiniones se publican al enviarlas.':'🕑 <b>Con aprobación</b>: cada opinión espera tu aprobación aquí abajo. Para publicar al instante agrega la variable AUTOPUBLICAR = si.')+'</div>'
+ }).catch(function(){L.innerHTML=row(false,'El servicio de la página no responde','Sube de nuevo el zip completo en Implementaciones (debe incluir los archivos _worker.js y _routes.json en la raíz, sin carpetas adentro).')})}
+estado();
+</script></body></html>

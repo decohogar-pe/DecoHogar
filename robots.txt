@@ -1,0 +1,5 @@
+User-agent: *
+Allow: /
+Disallow: /api/
+Disallow: /admin.html
+Sitemap: https://decohogar.shop/sitemap.xml
